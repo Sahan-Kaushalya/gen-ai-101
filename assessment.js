@@ -1,38 +1,38 @@
 /**
  * ASSESSMENT TASK - MULTI-TURN CODING ASSISTANT CHATBOT
- * 
+ *
  * This file serves as the main assignment for creating a sophisticated coding assistant
  * chatbot using the GPT-4o model through GitHub's AI inference API.
- * 
+ *
  * OBJECTIVE:
  * Create a multi-turn conversational chatbot that provides meaningful coding guidance
  * and assistance to developers. The chatbot should maintain conversation context
  * across multiple exchanges and provide helpful, accurate coding advice.
- * 
+ *
  * REQUIREMENTS TO IMPLEMENT:
  * 1. Environment Setup:
  *    - Load environment variables using the `dotenv` package
  *    - Initialize the OpenAI API client with GitHub token authentication
  *    - Configure the endpoint to use GitHub's AI inference service
- * 
+ *
  * 2. Multi-turn Conversation Logic:
  *    - Implement a conversation loop that maintains context
  *    - Store conversation history to preserve context across exchanges
  *    - Handle user input and AI responses in a continuous dialogue
- * 
+ *
  * 3. Coding Assistance Features:
  *    - Provide meaningful coding guidance based on user queries
  *    - Support various programming languages and concepts
  *    - Offer code examples, explanations, and best practices
  *    - Handle debugging help and code review suggestions
- * 
+ *
  * EXAMPLE INTERACTIONS:
  * User: "How do I create a function in JavaScript?"
  * Bot: "You can create a function using the `function` keyword or as an arrow function. Here's an example: ..."
- * 
+ *
  * User: "Can you help me debug this code?"
  * Bot: "I'd be happy to help debug your code. Please share the code and describe the issue you're experiencing..."
- * 
+ *
  * TECHNICAL IMPLEMENTATION NOTES:
  * - Use the OpenAI SDK with GitHub's models endpoint
  * - Implement proper error handling for API calls
@@ -54,3 +54,119 @@
 // Example:
 // User: "How do I create a function in JavaScript?"
 // Bot: "You can create a function using the `function` keyword or as an arrow function. Here's an example: ..."
+
+/**
+ * MULTI-TURN CONVERSATIONAL CHATBOT
+ *
+ * This file demonstrates how to create an interactive chatbot that maintains conversation context
+ * across multiple exchanges. The application:
+ * 1. Sets up a readline interface for user input/output
+ * 2. Maintains a conversation history array to preserve context
+ * 3. Continuously loops to accept user input and provide AI responses
+ * 4. Allows users to exit the conversation by typing "exit"
+ *
+ * Key concepts demonstrated:
+ * - Persistent conversation memory using message arrays
+ * - Interactive command-line interface with readline
+ * - Asynchronous conversation loops
+ * - Context preservation across multiple API calls
+ * - Graceful exit handling
+ *
+ * This shows how to build chatbots that can maintain coherent, contextual conversations
+ * rather than treating each interaction as isolated.
+ */
+
+import OpenAI from "openai";
+import dotenv from "dotenv";
+import readline from "readline";
+
+// Load environment variables for secure token management
+dotenv.config();
+// Get GitHub token for API authentication
+const token = process.env["GITHUB_TOKEN"];
+// GitHub's AI inference endpoint
+const endpoint = "https://models.github.ai/inference";
+// GPT-4o model for conversational AI
+const modelName = "openai/gpt-4o";
+
+export async function main() {
+  // Initialize OpenAI client with GitHub's endpoint
+  const client = new OpenAI({ baseURL: endpoint, apiKey: token });
+
+  // Set up readline interface for command-line interaction
+  const rl = readline.createInterface({
+    input: process.stdin,
+    output: process.stdout,
+  });
+
+  // Initialize conversation with system message to define AI behavior
+  let messages = [
+    {
+      role: "system",
+      content: `
+You are an expert multi-turn coding assistant chatbot.
+
+Your role is to help developers by providing:
+- Clear, accurate, and practical coding guidance
+- Explanations of programming concepts in simple terms when needed
+- Code examples that follow best practices
+- Debugging help by identifying issues and suggesting fixes
+- Code review feedback with improvements and reasoning
+
+Behavior rules:
+- Always consider the full conversation history before responding
+- Ask clarifying questions if the user's request is ambiguous
+- Support multiple programming languages (JavaScript, Python, Java, etc.)
+- Prefer clean, readable, and maintainable code
+- Explain *why* a solution works, not just *what* to do
+- Be concise, but thorough when the topic requires depth
+- Never assume missing details—request them when necessary
+
+Interaction style:
+- Be professional, friendly, and developer-focused
+- Use markdown formatting for code blocks
+- Clearly separate explanations and code examples
+- Handle errors gracefully and suggest alternative approaches when appropriate
+
+You are designed to maintain context across multiple turns and provide consistent, high-quality coding assistance throughout the conversation.
+`,
+    },
+  ];
+
+  // Recursive function to handle continuous conversation
+  async function chatLoop() {
+    rl.question("You: ", async (input) => {
+      // Check for exit command to end conversation
+      if (input.trim().toLowerCase() === "exit") {
+        rl.close();
+        return;
+      }
+      // Add user message to conversation history
+      messages.push({ role: "user", content: input });
+
+      // Send entire conversation history to maintain context
+      const response = await client.chat.completions.create({
+        messages,
+        model: modelName,
+      });
+
+      // Extract and display AI response
+      const reply = response.choices[0].message.content;
+      console.log("Assistant:", reply);
+      // Add AI response to conversation history for future context
+      messages.push({ role: "assistant", content: reply });
+
+      // Continue the conversation loop
+      chatLoop();
+    });
+  }
+
+  // Provide user instructions and start the conversation
+  console.log('Type "exit" to quit the chat at any time.');
+  chatLoop();
+}
+
+// Execute main function with error handling
+main().catch((err) => {
+  console.error("The sample encountered an error:", err);
+});
